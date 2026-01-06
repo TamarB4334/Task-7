@@ -6,18 +6,12 @@ import time
 
 app = FastAPI()
 
-# -----------------------------
-# הגדרות נתיבים
-# -----------------------------
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = BASE_DIR / "server_data"
 ASSETS_DIR = DATA_DIR / "assets"
 METADATA_PATH = DATA_DIR / "metadata.json"
 
 
-# -----------------------------
-# טעינה ושמירה של מטא־דאטה
-# -----------------------------
 def load_metadata() -> dict:
     """טוען מטא־דאטה מהדיסק."""
     if METADATA_PATH.exists():
@@ -36,9 +30,6 @@ def save_metadata(metadata: dict) -> None:
         json.dump(metadata, f, indent=2)
 
 
-# -----------------------------
-# חישוב hash לקובץ
-# -----------------------------
 async def compute_file_hash(upload_file: UploadFile) -> str:
     """מחשב hash (SHA256) לתוכן הקובץ."""
     h = hashlib.sha256()
@@ -54,9 +45,6 @@ async def compute_file_hash(upload_file: UploadFile) -> str:
     return h.hexdigest()
 
 
-# -----------------------------
-# שמירת קובץ לדיסק
-# -----------------------------
 async def save_file(upload_file: UploadFile, file_hash: str) -> Path:
     """שומר את הקובץ לדיסק לפי ה-hash שלו."""
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
@@ -75,18 +63,13 @@ async def save_file(upload_file: UploadFile, file_hash: str) -> Path:
     return dest_path
 
 
-# -----------------------------
-# POST /upload — העלאת קובץ
-# -----------------------------
 @app.post("/upload")
 async def upload(file: UploadFile = File(...)):
     # 1. מחשבים hash
     file_hash = await compute_file_hash(file)
 
-    # 2. טוענים מטא־דאטה
     metadata = load_metadata()
 
-    # 3. בדיקה אם כבר קיים
     if file_hash in metadata["files"]:
         return {
             "status": "already_exists",
@@ -94,10 +77,8 @@ async def upload(file: UploadFile = File(...)):
             "info": metadata["files"][file_hash],
         }
 
-    # 4. שמירת קובץ חדש
     saved_path = await save_file(file, file_hash)
 
-    # 5. עדכון מטא־דאטה
     metadata["files"][file_hash] = {
         "original_filename": file.filename,
         "stored_path": str(saved_path),
@@ -113,12 +94,9 @@ async def upload(file: UploadFile = File(...)):
     }
 
 
-# -----------------------------
-# GET /files — רשימת כל הקבצים
-# -----------------------------
+
 @app.get("/files")
 def list_files():
-    """מחזיר רשימה של קבצים עם פרטי מטא־דאטה"""
     metadata = load_metadata()
     return [
         {
